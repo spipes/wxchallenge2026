@@ -181,12 +181,37 @@ async function fetchThreadBody(threadUrl) {
 }
 
 /**
+ * Match a thread's author name against the accounts watchlist.
+ * Returns { watchlisted, accountName, accountOwner, private } or null fields.
+ *
+ * @param {string|null} author - author name extracted from the thread row
+ * @param {Array} accounts     - filtered accounts list passed in from index.js
+ */
+function matchAccount(author, accounts) {
+  if (!author || !accounts.length) return { watchlisted: false, accountName: null, accountOwner: null, private: false };
+  const lowerAuthor = author.toLowerCase();
+  for (const acc of accounts) {
+    const matched = acc.authors.some(a => lowerAuthor.includes(a.toLowerCase()) || a.toLowerCase().includes(lowerAuthor));
+    if (matched) {
+      return {
+        watchlisted:   true,
+        accountName:   acc.accountName,
+        accountOwner:  acc.owner,
+        private:       acc.private || false,
+      };
+    }
+  }
+  return { watchlisted: false, accountName: null, accountOwner: null, private: false };
+}
+
+/**
  * Full scan: returns { open, all }
  *   open — unanswered/open threads enriched with body text (for report tab + draft answers)
  *   all  — every thread title (for theme analytics, includes answered threads)
  * @param {string[]} exclusions - phrases to match against thread titles (case-insensitive); matching threads are dropped
+ * @param {Array}    accounts   - watchlist entries (already filtered to the requesting CSM's visibility)
  */
-async function scanGroup(communityKey, productName, limit = 10, exclusions = []) {
+async function scanGroup(communityKey, productName, limit = 10, exclusions = [], accounts = []) {
   const threads = await fetchThreadList(communityKey, 5);
 
   // Drop threads whose title contains any excluded phrase
@@ -199,13 +224,20 @@ async function scanGroup(communityKey, productName, limit = 10, exclusions = [])
   console.log(`[${productName}] scraped ${threads.length} threads (${filtered.filter(t => !t.answered).length} open, ${filtered.filter(t => t.answered).length} answered${excluded ? `, ${excluded} excluded` : ''})`);
 
   const open = filtered.filter(t => !t.answered).slice(0, limit);
-  const enriched = await Promise.all(open.map(async t => ({
-    ...t,
-    product: productName,
-    body: await fetchThreadBody(t.url),
-  })));
+  const enriched = await Promise.all(open.map(async t => {
+    const watchlistMatch = matchAccount(t.author, accounts);
+    return {
+      ...t,
+      product: productName,
+      body:    await fetchThreadBody(t.url),
+      ...watchlistMatch,
+    };
+  }));
 
-  const all = filtered.map(t => ({ ...t, product: productName }));
+  const all = filtered.map(t => {
+    const watchlistMatch = matchAccount(t.author, accounts);
+    return { ...t, product: productName, ...watchlistMatch };
+  });
   return { open: enriched, all };
 }
 

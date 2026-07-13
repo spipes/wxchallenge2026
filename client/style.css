@@ -65,6 +65,19 @@ body {
   font-size: 0.75rem;
   font-style: italic;
 }
+.ca-header__accounts-btn {
+  margin-left: 0;
+  height: 32px;
+  padding: 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--ibm-gray-20);
+  border-color: var(--ibm-gray-80);
+}
+.ca-header__accounts-btn:hover {
+  background: var(--ibm-gray-90);
+  color: var(--ibm-white);
+  border-color: var(--ibm-gray-20);
+}
 
 /* ── Main ───────────────────────────────────────────────────────────────── */
 .ca-main {
@@ -435,3 +448,171 @@ body {
 
 /* ── Tab panels ─────────────────────────────────────────────────────────── */
 .ca-tab-panel { display: block; }
+
+/* ── Watchlist — thread card variants ───────────────────────────────────── */
+.ca-thread--watchlisted {
+  border-left: 4px solid #b28600;  /* IBM Yellow-50 equivalent — gold */
+}
+.ca-thread--watchlisted-private {
+  border-left: 4px solid #c6a300;
+  opacity: 0.9;
+}
+.ca-zero-item--watchlisted {
+  border-left: 4px solid #b28600;
+}
+
+/* Watchlist badge — inline pill next to thread title */
+.ca-watchlist-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 999px;
+  white-space: nowrap;
+  vertical-align: middle;
+  margin-left: 0.4rem;
+  background: #b28600;
+  color: #fff;
+}
+.ca-watchlist-badge--private {
+  background: #c6a300;
+  opacity: 0.85;
+}
+
+/* ── Accounts panel — full-page overlay ─────────────────────────────────── */
+.ca-accounts-panel {
+  position: fixed;
+  inset: 0;
+  background: rgba(22, 22, 22, 0.55);
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end;
+}
+.ca-accounts-panel__inner {
+  background: var(--ibm-white);
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  box-shadow: -4px 0 16px rgba(0,0,0,0.18);
+}
+.ca-accounts-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.ca-accounts-panel__title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ibm-gray-100);
+}
+.ca-accounts-panel__close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--ibm-gray-80);
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+}
+.ca-accounts-panel__close:hover { color: var(--ibm-gray-100); }
+.ca-accounts-panel__desc {
+  font-size: 0.8rem;
+  color: var(--ibm-gray-80);
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--ibm-gray-20);
+}
+
+/* ── Accounts form ───────────────────────────────────────────────────────── */
+.ca-accounts-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--ibm-gray-20);
+}
+.ca-accounts-form .ca-input {
+  max-width: 100%;
+  width: 100%;
+}
+.ca-accounts-form__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ca-accounts-form__label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--ibm-gray-80);
+  cursor: pointer;
+}
+.ca-accounts-form__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ── Accounts table ─────────────────────────────────────────────────────── */
+.ca-accounts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.ca-accounts-table th {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  font-weight: 600;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ibm-gray-80);
+  border-bottom: 2px solid var(--ibm-gray-20);
+}
+.ca-accounts-table td {
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--ibm-gray-20);
+  vertical-align: top;
+  line-height: 1.4;
+}
+.ca-accounts-table__row--mine td { background: #fffde8; }
+.ca-accounts-table__name   { font-weight: 600; color: var(--ibm-gray-100); }
+.ca-accounts-table__owner  { color: var(--ibm-gray-80); }
+.ca-accounts-table__authors { color: var(--ibm-gray-80); font-style: italic; }
+.ca-accounts-table__you    { font-size: 0.7rem; color: var(--ibm-blue-60); }
+.ca-accounts-table__vis {
+  display: inline-block;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 999px;
+}
+.ca-accounts-table__vis--shared  { background: var(--ibm-gray-20); color: var(--ibm-gray-100); }
+.ca-accounts-table__vis--private { background: #b28600; color: #fff; }
+.ca-accounts-table__actions { white-space: nowrap; }
+
+/* Inline link-style buttons used in table actions */
+.ca-btn--link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--ibm-blue-60);
+  padding: 0 0.35rem;
+  text-decoration: underline;
+  font-family: var(--font);
+}
+.ca-btn--link:hover { color: var(--ibm-blue-70); }
+.ca-btn--link-danger { color: var(--ibm-red-60); }
+.ca-btn--link-danger:hover { color: #a2191f; }
