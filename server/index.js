@@ -16,9 +16,10 @@ const cors    = require('cors');
 const path    = require('path');
 const fs      = require('fs');
 
-const { scanGroup }     = require('./scraper');
-const { draftAnswer }   = require('./drafter');
-const { analyseThemes } = require('./analyser');
+const { scanGroup }        = require('./scraper');
+const { draftAnswer }      = require('./drafter');
+const { analyseThemes }    = require('./analyser');
+const { classifyThreads }  = require('./classifier');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -84,9 +85,10 @@ app.post('/api/scan', async (req, res) => {
       selected.map(p => scanGroup(p.communityKey, p.name, limit, titleExclusions, accounts))
     );
     res.json({
-      threads:    results.flatMap(r => r.open),  // unanswered/open — for report tab
-      allThreads: results.flatMap(r => r.all),   // every thread — for analytics
-      scannedAt:  new Date().toISOString(),
+      threads:         results.flatMap(r => r.open),      // unanswered/open — for report tab
+      allThreads:      results.flatMap(r => r.all),        // every thread — for analytics
+      excludedThreads: results.flatMap(r => r.excluded),  // matched exclusion rules — own UI section
+      scannedAt:       new Date().toISOString(),
     });
   } catch (err) {
     console.error('Scan error:', err);
@@ -99,10 +101,24 @@ app.post('/api/draft-answer', async (req, res) => {
   const { thread } = req.body;
   if (!thread?.title) return res.status(400).json({ error: 'thread.title is required' });
   try {
-    const draft = await draftAnswer(thread);
-    res.json({ draft });
+    const { draft, sources } = await draftAnswer(thread);
+    res.json({ draft, sources });
   } catch (err) {
     console.error('Draft error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── POST /api/classify ─────────────────────────────────────────────────────
+// Accepts { threads: Thread[] } and returns them with a `classification` field.
+app.post('/api/classify', async (req, res) => {
+  const { threads = [] } = req.body;
+  if (!threads.length) return res.status(400).json({ error: 'No threads provided' });
+  try {
+    const classified = await classifyThreads(threads);
+    res.json({ threads: classified });
+  } catch (err) {
+    console.error('Classify error:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -216,3 +232,5 @@ app.get('/{*path}', (_req, res) => {
 app.listen(PORT, () =>
   console.log(`Community Advisor running → http://localhost:${PORT}`)
 );
+
+// Made with Bob

@@ -15,6 +15,14 @@ const BASE = 'https://community.ibm.com';
 let _browser = null;
 
 async function getBrowser() {
+  if (_browser) {
+    try {
+      // Check the browser is still alive; this throws if the connection is closed
+      await _browser.version();
+    } catch {
+      _browser = null;
+    }
+  }
   if (!_browser) {
     _browser = await puppeteer.launch({
       headless: true,
@@ -50,13 +58,16 @@ async function scrapePage(communityKey, pageIndex = 1) {
 
   try {
     await page.setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36');
-    const url = `${BASE}/community/user/groups/community-home/digestviewer?communitykey=${communityKey}&pageindex=${pageIndex}`;
+    await page.setCacheEnabled(false);
+
+    // Cache buster avoids getting a stale digest page after the app has been running a while.
+    const url = `${BASE}/community/user/groups/community-home/digestviewer?communitykey=${communityKey}&pageindex=${pageIndex}&_=${Date.now()}`;
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
 
-    // Wait for thread rows to appear
-    await page.waitForFunction(
-      () => document.querySelectorAll('tr').length > 3,
-      { timeout: 12000 }
+    // Wait for actual discussion/question links rather than generic table rows.
+    await page.waitForSelector(
+      'a[href*="/discussion/"], a[href*="/question/"], a[href*="/thread/"]',
+      { timeout: 20000 }
     ).catch(() => {});
 
     await new Promise(r => setTimeout(r, 1500));
@@ -205,23 +216,26 @@ function matchAccount(author, accounts) {
 }
 
 /**
- * Full scan: returns { open, all }
- *   open — unanswered/open threads enriched with body text (for report tab + draft answers)
- *   all  — every thread title (for theme analytics, includes answered threads)
- * @param {string[]} exclusions - phrases to match against thread titles (case-insensitive); matching threads are dropped
+ * Full scan: returns { open, all, excluded }
+ *   open     — unanswered/open threads enriched with body text (for report tab + draft answers)
+ *   all      — every non-excluded thread (for theme analytics)
+ *   excluded — threads whose title matched an exclusion phrase, shown in their own UI section
+ * @param {string[]} exclusions - phrases to match against thread titles (case-insensitive)
  * @param {Array}    accounts   - watchlist entries (already filtered to the requesting CSM's visibility)
  */
 async function scanGroup(communityKey, productName, limit = 10, exclusions = [], accounts = []) {
   const threads = await fetchThreadList(communityKey, 5);
 
-  // Drop threads whose title contains any excluded phrase
+  // Partition into kept vs excluded
   const lowerExclusions = exclusions.map(e => e.toLowerCase());
-  const filtered = lowerExclusions.length
-    ? threads.filter(t => !lowerExclusions.some(ex => t.title.toLowerCase().includes(ex)))
+  const filtered  = lowerExclusions.length
+    ? threads.filter(t =>  !lowerExclusions.some(ex => t.title.toLowerCase().includes(ex)))
     : threads;
+  const excluded  = lowerExclusions.length
+    ? threads.filter(t =>   lowerExclusions.some(ex => t.title.toLowerCase().includes(ex)))
+    : [];
 
-  const excluded = threads.length - filtered.length;
-  console.log(`[${productName}] scraped ${threads.length} threads (${filtered.filter(t => !t.answered).length} open, ${filtered.filter(t => t.answered).length} answered${excluded ? `, ${excluded} excluded` : ''})`);
+  console.log(`[${productName}] scraped ${threads.length} threads (${filtered.filter(t => !t.answered).length} open, ${filtered.filter(t => t.answered).length} answered${excluded.length ? `, ${excluded.length} excluded` : ''})`);
 
   const open = filtered.filter(t => !t.answered).slice(0, limit);
   const enriched = await Promise.all(open.map(async t => {
@@ -238,7 +252,9 @@ async function scanGroup(communityKey, productName, limit = 10, exclusions = [],
     const watchlistMatch = matchAccount(t.author, accounts);
     return { ...t, product: productName, ...watchlistMatch };
   });
-  return { open: enriched, all };
+  return { open: enriched, all, excluded: excluded.map(t => ({ ...t, product: productName })) };
 }
 
 module.exports = { scanGroup, fetchThreadList, fetchThreadBody };
+
+// Made with Bob
